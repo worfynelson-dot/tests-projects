@@ -64,11 +64,9 @@
             });
         } // Imagine if I deleted this brace or added a random character
 
-        // --- ERROR 2: REFERENCE ERROR ---
-        // This function will fail because 'mouse' is not defined properly
+        // Track player with mouse movement
         window.addEventListener('mousemove', (e) => {
-            // BUG: 'mousX' is a typo, it should use 'e.clientX'
-            player.x = mousX; 
+            player.x = e.clientX;
         });
 
         function update() {
@@ -85,9 +83,8 @@
                 const dy = player.y - obs.y;
                 const distance = Math.sqrt(dx * dx + dy * dy);
 
-                // --- ERROR 3: LOGIC ERROR ---
-                // The collision radius is way too small (1), making the player invincible
-                if (distance < 1) { 
+                // Collision radius approximates ship + obstacle overlap
+                if (distance < player.size + obs.size * 0.6) {
                     gameActive = false;
                     msgEl.classList.remove('hidden');
                 }
