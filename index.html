@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Dodge - Bug Hunt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; }
+        canvas { display: block; margin: 0 auto; background: #050505; touch-action: none; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen">
+
+    <div id="ui" class="absolute top-4 left-4 text-white pointer-events-none">
+        <div class="text-2xl font-bold">Score: <span id="score">0</span></div>
+    </div>
+
+    <div id="msg" class="absolute inset-0 flex items-center justify-center bg-black/70 hidden">
+        <div class="text-center bg-gray-800 p-8 rounded-xl border-2 border-blue-500">
+            <h1 class="text-4xl text-white font-bold mb-4">GAME OVER</h1>
+            <p class="text-blue-300 mb-6">Can you fix the bugs to play again?</p>
+            <button onclick="location.reload()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition">Try Again</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const msgEl = document.getElementById('msg');
+
+        let score = 0;
+        let gameActive = true;
+        let obstacles = [];
+        
+        // Player object
+        const player = {
+            x: 0,
+            y: 0,
+            size: 30,
+            color: '#00f2ff'
+        };
+
+        function init() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 100;
+            animate();
+        }
+
+        // --- ERROR 1: SYNTAX ERROR ---
+        // I have left out a closing brace or used an illegal character here
+        function createObstacle() {
+            const size = Math.random() * 40 + 20;
+            obstacles.push({
+                x: Math.random() * canvas.width,
+                y: -size,
+                size: size,
+                speed: Math.random() * 3 + 2
+            });
+        } // Imagine if I deleted this brace or added a random character
+
+        // --- ERROR 2: REFERENCE ERROR ---
+        // This function will fail because 'mouse' is not defined properly
+        window.addEventListener('mousemove', (e) => {
+            // BUG: 'mousX' is a typo, it should use 'e.clientX'
+            player.x = mousX; 
+        });
+
+        function update() {
+            if (!gameActive) return;
+
+            // Spawn logic
+            if (Math.random() < 0.05) createObstacle();
+
+            obstacles.forEach((obs, index) => {
+                obs.y += obs.speed;
+
+                // Collision Detection
+                const dx = player.x - obs.x;
+                const dy = player.y - obs.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                // --- ERROR 3: LOGIC ERROR ---
+                // The collision radius is way too small (1), making the player invincible
+                if (distance < 1) { 
+                    gameActive = false;
+                    msgEl.classList.remove('hidden');
+                }
+
+                // Cleanup
+                if (obs.y > canvas.height) {
+                    obstacles.splice(index, 1);
+                    score++;
+                    scoreEl.innerText = score;
+                }
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Player (Triangle)
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y - player.size);
+            ctx.lineTo(player.x - player.size, player.y + player.size);
+            ctx.lineTo(player.x + player.size, player.y + player.size);
+            ctx.fill();
+
+            // Draw Obstacles
+            ctx.fillStyle = '#ff4444';
+            obstacles.forEach(obs => {
+                ctx.beginPath();
+                ctx.arc(obs.x, obs.y, obs.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function animate() {
+            update();
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = init;
+        window.onresize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        };
+    </script>
+</body>
+</html>
